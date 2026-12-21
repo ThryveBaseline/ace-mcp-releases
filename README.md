@@ -57,12 +57,20 @@ continuous deployment and direct downloads are independent and unchanged.
 ## Pinned public-site monitoring
 
 The same daily public workflow also runs `node scripts/monitor-sites.mjs` against
-`acefoundry.io` and `statementsheets.app`. `site-monitors.json` holds independently
+`acefoundry.io` and `statementsheets.app`, plus limited static assets on StandbyClaim,
+MCS150 and HalfMileHail. `site-monitors.json` holds independently
 reviewed release identities and exact already-public response sizes/SHA-256 values.
 Both markers, key pages, Statement to Sheets' app/export/parser/reconciler modules,
 and the two ACE archives receive anonymous, bounded GET requests. No credentials,
 private source checkout, customer statements, licence checks, billing calls or writes
 are used. Requests carry `ace_check=internal-public-monitor` for internal-QA filtering.
+
+The additional probes are StandbyClaim's exact public ZIP, MCS150's lookup/rule scripts,
+and HalfMileHail's tracker script and accuracy image. Only public URL/size/hash metadata
+is included. These three surfaces explicitly report `static-byte-continuity-only` with
+no deployment identity: full deployment-commit, function and source qualification remain
+unknown. No weather/date/homepage bytes are pinned for these three sites, and downloaded
+scripts or packages are not executed. Closed products are not enrolled.
 
 A changed, stale or missing marker, wrong release identity, HTTP failure, timeout,
 redirect or changed byte is a failure. A newly fetched manifest never approves itself.
@@ -83,7 +91,7 @@ current reviewed release; immutable prior revisions remain in Git history.
 
 This is availability, public-byte and release-identity monitoring, not browser/PDF
 workflow execution, deployed function attestation, licence verification, or native
-product source custody. It checks the 13 listed URLs, not every page on either site.
+product source custody. It checks 18 listed URLs across five sites, not every page.
 The schedule remains daily at 09:19 UTC, subject to GitHub scheduling delays. The
 same five-minute standard public Ubuntu job and existing report retention are reused.
 

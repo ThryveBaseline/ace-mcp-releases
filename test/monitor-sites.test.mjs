@@ -47,9 +47,9 @@ test('reviewed production config has both source contracts and pinned artifacts'
   }
 });
 
-test('all 13 anonymous static GETs must match committed identities and exact bytes', async () => {
+test('all 18 anonymous static GETs must match committed identities and exact bytes', async () => {
   const f = fixture(); const report = await monitorSites(f.config, f.fetcher);
-  assert.equal(report.matched, true); assert.equal(f.requests.length, 13);
+  assert.equal(report.matched, true); assert.equal(f.requests.length, 18);
   assert.ok(report.sites.every(site => site.checks.every(check => check.complete && check.status === 200)));
 });
 
@@ -57,7 +57,7 @@ test('same-length script drift fails without suppressing other observations', as
   const f = fixture(), url = 'https://statementsheets.app/app/export.mjs';
   const body = Buffer.from(f.bodies.get(url)); body[0] ^= 1; f.bodies.set(url, body);
   const report = await monitorSites(f.config, f.fetcher);
-  assert.equal(report.matched, false); assert.equal(f.requests.length, 13);
+  assert.equal(report.matched, false); assert.equal(f.requests.length, 18);
   assert.deepEqual(checkFor(report, '/app/export.mjs').failures, ['SHA256']);
 });
 
@@ -71,7 +71,7 @@ test('new or stale source markers never silently approve themselves', async () =
     assert.equal(report.matched, false);
     assert.ok(checkFor(report, path).failures.includes('MARKER_IDENTITY'));
     assert.ok(checkFor(report, path).failures.includes('SHA256'));
-    assert.equal(f.requests.length, 13);
+    assert.equal(f.requests.length, 18);
   }
 });
 
@@ -82,7 +82,7 @@ test('missing marker and unavailable asset record HTTP failures', async () => {
       ? new Response('not available', { status }) : f.fetcher(url, options));
     assert.equal(report.matched, false);
     assert.deepEqual(checkFor(report, path).failures, ['HTTP_' + status]);
-    assert.equal(report.sites.flatMap(site => site.checks).length, 13);
+    assert.equal(report.sites.flatMap(site => site.checks).length, 18);
   }
 });
 
@@ -135,7 +135,7 @@ test('failed checks preserve raw report and reviewed pin digest on disk', async 
   const result = await recordMonitor(configBytes, { outputDir: directory, fetcher: async () => new Response(null, { status: 503 }) });
   const report = JSON.parse(await readFile(result.file, 'utf8'));
   assert.equal(report.matched, false); assert.equal(report.pins_sha256, digest(configBytes));
-  assert.equal(report.sites.flatMap(site => site.checks).length, 13);
+  assert.equal(report.sites.flatMap(site => site.checks).length, 18);
   assert.ok(report.sites.every(site => site.checks.every(check => check.status === 503)));
 });
 
@@ -153,4 +153,41 @@ test('daily workflow retains reports and runs release monitoring even after a si
   assert.match(workflow, /name: Monitor published entries\s+if: always\(\)/);
   assert.match(workflow, /name: Preserve monitor receipts\s+if: always\(\)/);
   assert.match(workflow, /runs-on: ubuntu-24\.04/); assert.match(workflow, /timeout-minutes: 5/);
+});
+
+test('new surfaces report static continuity without asserting a source or deployment identity', async () => {
+  const f=fixture();const report=await monitorSites(f.config,f.fetcher);
+  for(const id of ['standbyclaim','mcs150','halfmilehail']) {
+    const site=report.sites.find(site=>site.id===id);
+    assert.equal(site.scope,'static-byte-continuity-only');
+    assert.equal(site.expected_identity,null);
+    assert.ok(site.checks.every(check=>check.matched));
+  }
+  assert.equal(report.sites[0].scope,'release-identity-and-static-bytes');
+  f.config.sites.find(site=>site.id==='standbyclaim').identity={commit:'a'.repeat(40)};
+  await assert.rejects(()=>monitorSites(f.config,f.fetcher),/cannot claim deployment identity/);
+});
+
+test('StandbyClaim drift and missing MCS script fail while remaining sites are observed',async()=>{
+  const f=fixture(),key='https://standbyclaim.com/standbyclaim.zip';
+  const changed=Buffer.from(f.bodies.get(key));changed[0]^=1;f.bodies.set(key,changed);
+  const report=await monitorSites(f.config,(url,options)=>url.origin==='https://mcs150duedate.com'&&url.pathname==='/lookup.js'
+    ?new Response('missing',{status:404}):f.fetcher(url,options));
+  assert.equal(report.matched,false);
+  assert.deepEqual(checkFor(report,'/standbyclaim.zip').failures,['SHA256']);
+  assert.deepEqual(checkFor(report,'/lookup.js').failures,['HTTP_404']);
+  assert.equal(report.sites.flatMap(site=>site.checks).length,18);
+  assert.equal(report.sites.find(site=>site.id==='halfmilehail').matched,true);
+  assert.ok(report.sites.slice(0,2).every(site=>site.matched));
+});
+
+test('new surface contracts refuse homepage, function and closed-product targets',async()=>{
+  for(const mutate of [config=>config.sites[2].checks[0].path='/',
+    config=>config.sites[3].checks[0].path='/.netlify/functions/lookup',
+    config=>config.sites[4].origin='https://redactproof.com',
+    config=>config.sites[4].origin='https://whofiledbankruptcy.com']) {
+    const f=fixture();mutate(f.config);
+    await assert.rejects(()=>monitorSites(f.config,f.fetcher));
+    assert.equal(f.requests.length,0);
+  }
 });
