@@ -1,0 +1,71 @@
+name: Publish verified MCP release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: registry-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ThryveBaseline/ace-mcp-releases'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      MCP_PUBLISHER_VERSION: v1.8.41
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Require release commit in main and verify public artifact
+        id: verify
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          npm test
+          node scripts/release.mjs verify "$RELEASE_TAG"
+          node --input-type=module -e 'import {readFileSync,appendFileSync} from "node:fs"; import {selectRelease} from "./scripts/release.mjs"; const r=selectRelease(JSON.parse(readFileSync("releases.json","utf8")),process.env.RELEASE_TAG); appendFileSync(process.env.GITHUB_OUTPUT,"registry="+Boolean(r.server)+"\n");'
+      - name: Prepare approved registry record
+        if: steps.verify.outputs.registry == 'true'
+        run: node scripts/release.mjs registry "$RELEASE_TAG"
+      - name: Install signature verifier
+        if: steps.verify.outputs.registry == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Verify pinned official publisher before execution
+        if: steps.verify.outputs.registry == 'true'
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          echo "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  $archive" | sha256sum --check --strict
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Publish through GitHub OIDC
+        if: steps.verify.outputs.registry == 'true'
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+      - name: Verify public registry and artifact readback
+        run: node scripts/release.mjs monitor "$RELEASE_TAG"
+      - name: Preserve verification receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-verification
+          path: .evidence/*.json
+          if-no-files-found: error
+          retention-days: 90

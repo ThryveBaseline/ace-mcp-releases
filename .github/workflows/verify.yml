@@ -1,0 +1,46 @@
+name: Public release checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '19 9 * * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Monitor published entries
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const manifest = JSON.parse(readFileSync('releases.json','utf8'));
+          const published = JSON.parse(execFileSync('gh',['api',`repos/${manifest.repository}/releases`],{encoding:'utf8'}));
+          for (const r of manifest.releases) {
+            if (!published.some(p=>!p.draft && p.tag_name===r.tag)) throw Error(`Expected release absent: ${r.tag}`);
+            execFileSync(process.execPath,['scripts/release.mjs','monitor',r.tag],{stdio:'inherit'});
+          }
+          JS
+      - name: Preserve monitor receipts
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: public-monitor
+          path: .evidence/*.json
+          if-no-files-found: error
+          retention-days: 90

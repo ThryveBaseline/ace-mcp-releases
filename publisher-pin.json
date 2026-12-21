@@ -1,0 +1,10 @@
+{
+  "repository": "modelcontextprotocol/registry",
+  "version": "v1.8.41",
+  "asset": "mcp-publisher_linux_amd64.tar.gz",
+  "sha256": "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821",
+  "observed": "2026-12-21",
+  "source": "https://api.github.com/repos/modelcontextprotocol/registry/releases/tags/v1.8.41",
+  "signatureIdentity": "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/v1.8.41",
+  "signatureIssuer": "https://token.actions.githubusercontent.com"
+}

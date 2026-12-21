@@ -1,0 +1,7 @@
+.staging/
+.evidence/
+.mcpregistry*
+node_modules/
+*.tar.gz
+*.mcpb
+*.zip
