@@ -109,3 +109,17 @@ test('healthy products yield two complete receipts and a successful aggregate',a
   const retained=JSON.parse(await readFile(result.file,'utf8'));
   assert.equal(retained.matched,true);assert.equal((await readdir(f.outputDir)).length,3);
 });
+
+test('one total product deadline aborts stalled reads and retains failure evidence',async t=>{
+  const f=await fixture(t);
+  const keepAlive=setInterval(()=>{},1000);
+  t.after(()=>clearInterval(keepAlive));
+  const fetcher=async(url,options)=>new Promise((resolve,reject)=>{
+    if(options.signal.aborted)reject(options.signal.reason);
+    else options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
+  });
+  const {record,file}=await monitorRelease(f.manifest.releases[0],{outputDir:f.outputDir,fetcher,timeoutMs:20});
+  assert.equal(record.matched,false);assert.equal(record.download,'failed');assert.equal(record.registry,'failed');
+  assert.deepEqual(record.failures.map(failure=>failure.stage),['download','registry']);
+  assert.equal(JSON.parse(await readFile(file,'utf8')).matched,false);
+});

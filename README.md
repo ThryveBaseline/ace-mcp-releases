@@ -38,6 +38,8 @@ each entry binds exact bytes, size, source URL, release tag and optional registr
    if any product or the release inventory fails. A failed first product cannot hide
    the second. Download and read-only Registry observations are collected independently.
    A release-list API outage remains a failure while public byte checks still run.
+   Each product has a 45-second total monitor deadline across redirects and Registry
+   readback, preserving time for remaining products and report upload in the existing job.
 
 The GitHub OIDC namespace preserves account case: `io.github.ThryveBaseline/*`.
 An explicit `Publish verified MCP release` workflow dispatch on `main` can finish a failed

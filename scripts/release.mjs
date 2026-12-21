@@ -69,21 +69,25 @@ export async function verifyRegistry(r, fetcher=fetch) {
   }
   return {registry:'matched',url};
 }
-export async function monitorRelease(r, {fetcher=fetch, outputDir='.evidence', publication='not_checked'}={}) {
+export async function monitorRelease(r, {fetcher=fetch, outputDir='.evidence', publication='not_checked', timeoutMs=45000}={}) {
+  if (!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>45000) throw Error('Invalid monitor deadline');
+  const deadline=AbortSignal.timeout(timeoutMs);
+  const boundedFetch=(url,options={})=>fetcher(url,{...options,
+    signal:AbortSignal.any([deadline,...(options.signal?[options.signal]:[])])});
   const record={tag:r.tag,sha256:r.sha256,bytes:r.bytes,observedAt:new Date().toISOString(),
     publication,download:'pending',registry:r.server?'pending':'not_applicable',failures:[]};
   if (publication==='missing' || publication==='unavailable') {
     record.failures.push({stage:'publication',error:publication==='missing'?'EXPECTED_RELEASE_ABSENT':'RELEASE_INVENTORY_UNAVAILABLE'});
   }
   try {
-    const bytes=await fetchBytes(releaseUrl(r),r.bytes,fetcher);
+    const bytes=await fetchBytes(releaseUrl(r),r.bytes,boundedFetch);
     record.observed_bytes=bytes.length; record.observed_sha256=digest(bytes);
     verifyBytes(r,bytes); record.download='matched';
   } catch(error) {
     record.download='failed'; record.failures.push({stage:'download',error:String(error?.message||'Download failed').slice(0,300)});
   }
   // Read-only registry evidence is independent of the download outcome.
-  try { Object.assign(record,await verifyRegistry(r,fetcher)); }
+  try { Object.assign(record,await verifyRegistry(r,boundedFetch)); }
   catch(error) {
     record.registry='failed'; record.failures.push({stage:'registry',error:String(error?.message||'Registry failed').slice(0,300)});
   }
