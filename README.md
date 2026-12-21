@@ -1,7 +1,8 @@
 # ACE public release artifacts
 
-This repository distributes explicitly approved prebuilt ACE artifacts. Product source,
-private engineering evidence and internal history remain in their private repositories.
+This repository distributes explicitly approved prebuilt ACE artifacts. Private product
+source, engineering evidence and internal history are excluded. This distribution
+repository does not establish custody of the original native product sources.
 No open-source license is granted by this distribution repository. Each archive retains
 its own terms and third-party notices.
 
@@ -32,6 +33,13 @@ each entry binds exact bytes, size, source URL, release tag and optional registr
    official `mcp-publisher` authenticates using GitHub Actions OIDC. No long-lived token.
 5. Registry name/version/package/hash are read back. A daily bounded monitor checks both
    the public bytes and registry identity; failures remain failed workflow runs.
+   `node scripts/monitor-releases.mjs` checks every configured product, retains each
+   successful or failed product receipt plus an aggregate report, and exits nonzero
+   if any product or the release inventory fails. A failed first product cannot hide
+   the second. Download and read-only Registry observations are collected independently.
+   A release-list API outage remains a failure while public byte checks still run.
+   Each product has a 45-second total monitor deadline across redirects and Registry
+   readback, preserving time for remaining products and report upload in the existing job.
 
 The GitHub OIDC namespace preserves account case: `io.github.ThryveBaseline/*`.
 An explicit `Publish verified MCP release` workflow dispatch on `main` can finish a failed
@@ -58,9 +66,10 @@ are used. Requests carry `ace_check=internal-public-monitor` for internal-QA fil
 
 A changed, stale or missing marker, wrong release identity, HTTP failure, timeout,
 redirect or changed byte is a failure. A newly fetched manifest never approves itself.
-All checks continue after a failure and retain raw JSON observations, expected/actual
+All site checks continue after a failure and retain raw JSON observations, expected/actual
 hashes, status codes and timing in the existing `public-monitor` artifact for 90 days.
 The original GitHub download/Registry checks still run if site monitoring fails.
+Every product monitor also continues independently and retains its own failure receipt.
 Only public response metadata is retained; no response bodies or secrets are captured.
 
 To advance a release, independently verify the authorized deployment and its public
