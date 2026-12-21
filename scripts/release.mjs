@@ -69,6 +69,30 @@ export async function verifyRegistry(r, fetcher=fetch) {
   }
   return {registry:'matched',url};
 }
+export async function monitorRelease(r, {fetcher=fetch, outputDir='.evidence', publication='not_checked'}={}) {
+  const record={tag:r.tag,sha256:r.sha256,bytes:r.bytes,observedAt:new Date().toISOString(),
+    publication,download:'pending',registry:r.server?'pending':'not_applicable',failures:[]};
+  if (publication==='missing' || publication==='unavailable') {
+    record.failures.push({stage:'publication',error:publication==='missing'?'EXPECTED_RELEASE_ABSENT':'RELEASE_INVENTORY_UNAVAILABLE'});
+  }
+  try {
+    const bytes=await fetchBytes(releaseUrl(r),r.bytes,fetcher);
+    record.observed_bytes=bytes.length; record.observed_sha256=digest(bytes);
+    verifyBytes(r,bytes); record.download='matched';
+  } catch(error) {
+    record.download='failed'; record.failures.push({stage:'download',error:String(error?.message||'Download failed').slice(0,300)});
+  }
+  // Read-only registry evidence is independent of the download outcome.
+  try { Object.assign(record,await verifyRegistry(r,fetcher)); }
+  catch(error) {
+    record.registry='failed'; record.failures.push({stage:'registry',error:String(error?.message||'Registry failed').slice(0,300)});
+  }
+  record.matched=record.failures.length===0;
+  await mkdir(outputDir,{recursive:true});
+  const file=resolve(outputDir,`${r.tag}-monitor-${Date.now()}.json`);
+  await writeFile(file,JSON.stringify(record,null,2)+'\n',{flag:'wx'});
+  return {record,file};
+}
 export async function publishRelease(r, {run, read=readFile, fetcher=fetch}={}) {
   run ??= (program,args)=>execFileSync(program,args,{encoding:'utf8',timeout:120000,stdio:['ignore','pipe','pipe']}).trim();
   if (run('git',['status','--porcelain'])) throw Error('Publication requires a clean reviewed commit');
@@ -102,11 +126,17 @@ async function main() {
   const [mode,tag]=process.argv.slice(2);
   if (!['stage','verify','registry','monitor','publish'].includes(mode)) throw Error('Use stage|verify|registry|monitor|publish TAG');
   const r = selectRelease(JSON.parse(await readFile('releases.json','utf8')),tag);
+  if (mode==='monitor') {
+    const {record}=await monitorRelease(r);
+    console.log(JSON.stringify(record));
+    if (!record.matched) process.exitCode=1;
+    return;
+  }
   const record={tag,sha256:r.sha256,bytes:r.bytes,observedAt:new Date().toISOString()};
   if (mode==='publish') {
     Object.assign(record,await publishRelease(r));
   }
-  if (mode==='stage' || mode==='verify' || mode==='monitor') {
+  if (mode==='stage' || mode==='verify') {
     const bytes=await fetchBytes(mode==='stage'?r.sourceUrl:releaseUrl(r),r.bytes);
     verifyBytes(r,bytes);
     record.download='matched';
@@ -121,7 +151,6 @@ async function main() {
     if (!r.server) throw Error('Release has no registry record');
     await writeFile('server.json',JSON.stringify(r.server,null,2)+'\n',{flag:'wx'});
   }
-  if (mode==='monitor') Object.assign(record,await verifyRegistry(r));
   const file=resolve('.evidence',`${tag}-${mode}-${Date.now()}.json`);
   await mkdir(dirname(file),{recursive:true});await writeFile(file,JSON.stringify(record,null,2)+'\n',{flag:'wx'});
   console.log(JSON.stringify(record));
