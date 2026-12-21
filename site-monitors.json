@@ -93,6 +93,52 @@
           "sha256": "3fd1eb39692d62b9bd18746680a28ccab2f3c0102da6ee8686dbd90d2175d9ae"
         }
       ]
+    },
+    {
+      "id": "standbyclaim",
+      "origin": "https://standbyclaim.com",
+      "kind": "static-bytes",
+      "checks": [
+        {
+          "path": "/standbyclaim.zip",
+          "bytes": 42911,
+          "sha256": "0d834344db1596045214b23db0183c2879f2ac67de646e7d39609d1593ae3346"
+        }
+      ]
+    },
+    {
+      "id": "mcs150",
+      "origin": "https://mcs150duedate.com",
+      "kind": "static-bytes",
+      "checks": [
+        {
+          "path": "/lookup.js",
+          "bytes": 7077,
+          "sha256": "755573cf38923b8306dad763306d034fa0bb8328521889f2d61aaca2d24cfa2b"
+        },
+        {
+          "path": "/mcs150-rule.mjs",
+          "bytes": 21446,
+          "sha256": "660bdb0c223a54fd01a1d6916f50d2808b1e493aebf133d15338da2e13244466"
+        }
+      ]
+    },
+    {
+      "id": "halfmilehail",
+      "origin": "https://halfmilehail.com",
+      "kind": "static-bytes",
+      "checks": [
+        {
+          "path": "/tracker.js",
+          "bytes": 44395,
+          "sha256": "9eee64f8d8465c144684cc80b27644c8e68f8dbca4cb4c0719fd87b63e36468b"
+        },
+        {
+          "path": "/img/accuracy.svg",
+          "bytes": 6979,
+          "sha256": "0e47589c910562591c67fe784e0662557f299464fc25228e6657aac34653f078"
+        }
+      ]
     }
   ]
 }

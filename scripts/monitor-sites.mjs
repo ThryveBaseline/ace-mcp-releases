@@ -14,17 +14,29 @@ const contracts = {
     origin: 'https://statementsheets.app', kind: 'statement-release', marker: '/release.json',
     paths: ['/release.json', '/', '/app/', '/app/app.mjs', '/app/export.mjs', '/app/parse.mjs', '/app/reconcile.mjs'],
   },
+  'standbyclaim': {
+    origin: 'https://standbyclaim.com', kind: 'static-bytes', paths: ['/standbyclaim.zip'],
+  },
+  'mcs150': {
+    origin: 'https://mcs150duedate.com', kind: 'static-bytes', paths: ['/lookup.js', '/mcs150-rule.mjs'],
+  },
+  'halfmilehail': {
+    origin: 'https://halfmilehail.com', kind: 'static-bytes', paths: ['/tracker.js', '/img/accuracy.svg'],
+  },
 };
 const commitPattern = /^[a-f0-9]{40}$/;
 const archivePath = /^\/ace-systems\/downloads\/releases\/([a-f0-9]{64})\/[a-z0-9.-]+\.(zip|mcpb)$/;
 
 export function validateSites(config) {
-  if (config.schema !== 1 || !Array.isArray(config.sites) || config.sites.length !== 2 ||
-      new Set(config.sites.map(site => site.id)).size !== 2) throw Error('Expected exactly the two approved sites');
+  const siteCount=Object.keys(contracts).length;
+  if (config.schema !== 1 || !Array.isArray(config.sites) || config.sites.length !== siteCount ||
+      new Set(config.sites.map(site => site.id)).size !== siteCount) throw Error('Expected exactly the approved sites');
   for (const site of config.sites) {
     const contract = contracts[site.id];
     if (!contract || site.origin !== contract.origin || site.kind !== contract.kind) throw Error('Unapproved site origin or contract');
-    if (!commitPattern.test(site.identity?.commit)) throw Error('Missing reviewed source commit');
+    if (site.kind === 'static-bytes') {
+      if ('identity' in site) throw Error('Static continuity cannot claim deployment identity');
+    } else if (!commitPattern.test(site.identity?.commit)) throw Error('Missing reviewed source commit');
     if (site.kind === 'netlify-provenance' && (site.identity.schema !== 1 || site.identity.clean !== true ||
         !commitPattern.test(site.identity.tree) || !/^[a-f0-9]{24}$/.test(site.identity.deploy_id))) throw Error('Invalid deployment identity pin');
     if (site.kind === 'statement-release' && (site.identity.product !== 'statement-to-sheets' ||
@@ -103,12 +115,13 @@ async function checkResponse(site, check, fetcher) {
 
 export async function monitorSites(config, fetcher = fetch) {
   validateSites(config);
-  // Two sites in parallel, each with bounded sequential requests. A failed marker
+  // Approved sites in parallel, each with bounded sequential requests. A failed marker
   // never prevents the remaining checks from recording independent observations.
   const sites = await Promise.all(config.sites.map(async site => {
     const checks = [];
     for (const check of site.checks) checks.push(await checkResponse(site, check, fetcher));
-    return { id: site.id, origin: site.origin, expected_identity: site.identity, checks,
+    return { id: site.id, origin: site.origin, expected_identity: site.identity ?? null,
+      scope: site.kind === 'static-bytes' ? 'static-byte-continuity-only' : 'release-identity-and-static-bytes', checks,
       matched: checks.every(check => check.matched) };
   }));
   return { schema: 1, observed_at: new Date().toISOString(), scope: 'pinned anonymous static GETs',
