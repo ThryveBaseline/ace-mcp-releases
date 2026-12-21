@@ -14,6 +14,7 @@ for(const [name,change] of [
  ['credentials in URL',m=>m.releases[0].sourceUrl='https://user:password@acefoundry.io/ace-systems/downloads/releases/file.zip'],
  ['unbound server hash',m=>m.releases[0].server.packages[0].fileSha256='0'.repeat(64)],
  ['wrong registry version',m=>m.releases[0].server.version='0.3.0'],
+ ['wrong-case namespace',m=>m.releases[0].server.name='io.github.thryvebaseline/agent-services'],
  ['wrong repository',m=>m.repository='Other/repo'],
 ]) test(`rejects ${name}`,()=>{const m=structuredClone(manifest);change(m);assert.throws(()=>selectRelease(m,tag));});
 test('rejects unknown release',()=>assert.throws(()=>selectRelease(manifest,'unapproved-v1.0.0')));
@@ -44,3 +45,4 @@ test('new release invokes fixed create with exact staged files',async()=>{const 
 test('existing incomplete release is refused without mutations',async()=>{const f=fixture();f.assets.pop();await assert.rejects(()=>publishRelease(f.r,f.opts));assert.ok(!f.calls.some(c=>c[1]==='release'));});
 test('existing changed artifact fails readback and is never replaced',async()=>{const f=fixture();f.opts.fetcher=async()=>new Response('changed!');await assert.rejects(()=>publishRelease(f.r,f.opts));assert.ok(!f.calls.some(c=>c[1]==='release'));});
 test('remote tag drift prevents release',async()=>{const f=fixture(false);const base=f.opts.run;f.opts.run=(p,a)=>a[0]==='ls-remote'?'wrong\trefs/tags/'+f.r.tag:base(p,a);await assert.rejects(()=>publishRelease(f.r,f.opts));assert.ok(!f.calls.some(c=>c[1]==='release'));});
+test('receipt uploads explicitly include only generated hidden JSON paths',()=>{for(const file of ['publish-mcp.yml','verify.yml']){const w=readFileSync(new URL('../.github/workflows/'+file,import.meta.url),'utf8');assert.match(w,/path: \.evidence\/\*\.json\s+include-hidden-files: true/);assert.ok(!w.includes('path: .\n'));}});

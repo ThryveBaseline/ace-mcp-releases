@@ -2,21 +2,27 @@ name: Publish verified MCP release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing approved release tag to verify and register (no asset mutation)
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: registry-${{ github.event.release.tag_name }}
+  group: registry-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'ThryveBaseline/ace-mcp-releases'
+    if: github.repository == 'ThryveBaseline/ace-mcp-releases' && (github.event_name == 'release' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
     env:
-      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
       MCP_PUBLISHER_VERSION: v1.8.41
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -67,5 +73,6 @@ jobs:
         with:
           name: release-verification
           path: .evidence/*.json
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 90

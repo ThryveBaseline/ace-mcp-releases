@@ -33,6 +33,12 @@ each entry binds exact bytes, size, source URL, release tag and optional registr
 5. Registry name/version/package/hash are read back. A daily bounded monitor checks both
    the public bytes and registry identity; failures remain failed workflow runs.
 
+The GitHub OIDC namespace preserves account case: `io.github.ThryveBaseline/*`.
+An explicit `Publish verified MCP release` workflow dispatch on `main` can finish a failed
+registry step for an existing approved release. It verifies the public artifact first and
+does not recreate tags or upload/replace release assets. Inspect previous outcomes before
+dispatching; an uncertain publication must be reconciled against the registry first.
+
 The Receipt Lens archive is a second approved product using the same stage/publish/verify
 path. Its date-based tag identifies the delivery snapshot, not a new product version.
 It is not registered as an MCPB because the approved artifact is a ZIP containing a tarball.

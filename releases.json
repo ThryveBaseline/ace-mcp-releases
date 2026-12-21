@@ -11,7 +11,7 @@
       "notes": "Native stdio MCP developer preview for Linux ARM64 with glibc >=2.39 and libgcc_s.so.1. The offline resolve_vendor demo returns no_candidates. No paid tools, no network service and no claim of compatibility with Claude Desktop or other MCP hosts. Exact previously published bundle; no rebuild. Included notices and terms remain applicable.",
       "server": {
         "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-        "name": "io.github.thryvebaseline/agent-services",
+        "name": "io.github.ThryveBaseline/agent-services",
         "title": "ACE Agent Services",
         "description": "Offline Linux ARM64 MCP vendor-resolution demo; exposes resolve_vendor only.",
         "version": "0.2.0",

@@ -22,7 +22,7 @@ export function selectRelease(manifest, tag) {
   if (!r.title || !r.notes) throw Error('Missing public release description');
   if (r.server) {
     const s = r.server, p = s.packages;
-    if (s.name !== `io.github.thryvebaseline/${r.tag.replace(/-v\d+\.\d+\.\d+$/, '')}` || s.version !== r.tag.split('-v').at(-1)) throw Error('Registry identity mismatch');
+    if (s.name !== `io.github.ThryveBaseline/${r.tag.replace(/-v\d+\.\d+\.\d+$/, '')}` || s.version !== r.tag.split('-v').at(-1)) throw Error('Registry identity mismatch');
     if (s.repository?.url !== `https://github.com/${repository}` || s.repository.source !== 'github') throw Error('Registry repository mismatch');
     if (p?.length !== 1 || p[0].registryType !== 'mcpb' || p[0].identifier !== releaseUrl(r) || p[0].fileSha256 !== r.sha256 || p[0].transport?.type !== 'stdio') throw Error('Registry package mismatch');
   }
