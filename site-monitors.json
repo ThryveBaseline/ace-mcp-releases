@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "reviewed_at": "2026-12-21",
+  "change_policy": "Advance pins only through a reviewed PR after independent release readback; never adopt newly fetched manifests automatically.",
+  "sites": [
+    {
+      "id": "ace-foundry",
+      "origin": "https://acefoundry.io",
+      "kind": "netlify-provenance",
+      "identity": {
+        "schema": 1,
+        "commit": "83429cce9ac0b2cba56a3a92c9c491ea75a9ae2f",
+        "tree": "d3c8248e39d4e6ea28322aca12d815547b9a0dad",
+        "clean": true,
+        "deploy_id": "6b299beb6c60a0754f08a1c2"
+      },
+      "checks": [
+        {
+          "path": "/release-provenance.json",
+          "bytes": 21817,
+          "sha256": "e27858e0db69dea628a4b658ccdd263a94623fca5fc142c54c862b02480c1c19"
+        },
+        {
+          "path": "/",
+          "bytes": 23876,
+          "sha256": "c9486e621487805ccf975c71a66a6e55a6f60c8db541bf8dcf0581ae8a18465d"
+        },
+        {
+          "path": "/ace-systems/",
+          "bytes": 8742,
+          "sha256": "88e0110e9dc96d9c072905bc806d079a05329395626c1b36e867bdf09307914d"
+        },
+        {
+          "path": "/apps/solicitation-change-trail-for-jira/documentation/",
+          "bytes": 21403,
+          "sha256": "c4b0adac79bd0654c412073d5e6363834d4dbeb0b0e0b542848e30d84e782519"
+        },
+        {
+          "path": "/ace-systems/downloads/releases/e184a0d23085f411c4c5cd97123d9c1e73b0b0b1648b324903a736159a3e0f1c/agent-services-linux-arm64.mcpb",
+          "bytes": 1361785,
+          "sha256": "e184a0d23085f411c4c5cd97123d9c1e73b0b0b1648b324903a736159a3e0f1c"
+        },
+        {
+          "path": "/ace-systems/downloads/releases/38d1892b1381b32eb5c2c766492ebdef6529382ae032685e33984fa667f6d544/receipt-lens-linux-arm64.zip",
+          "bytes": 596531,
+          "sha256": "38d1892b1381b32eb5c2c766492ebdef6529382ae032685e33984fa667f6d544"
+        }
+      ]
+    },
+    {
+      "id": "statement-to-sheets",
+      "origin": "https://statementsheets.app",
+      "kind": "statement-release",
+      "identity": {
+        "product": "statement-to-sheets",
+        "version": "1.0.1",
+        "commit": "7e49045238d7464a3504c4adf59a859cd70a99f2"
+      },
+      "checks": [
+        {
+          "path": "/release.json",
+          "bytes": 117,
+          "sha256": "227f150ab082417ea56b624d69f143240e3b891777eee426c0bdae1f469a6458"
+        },
+        {
+          "path": "/",
+          "bytes": 13253,
+          "sha256": "8faf9829f0431a4b57df79649f362ab7b7aa1b528af69f27f94541e01ced8eba"
+        },
+        {
+          "path": "/app/",
+          "bytes": 8570,
+          "sha256": "d0f4bfeea9005db7aebb4011c6980c19e9f8c04a1d03a7fc66f161a5ba2273d2"
+        },
+        {
+          "path": "/app/app.mjs",
+          "bytes": 12869,
+          "sha256": "d80a24223ecc70739cfb7d2a14e73dd0d249a6bcaa3bd608e74e28e71632ba3b"
+        },
+        {
+          "path": "/app/export.mjs",
+          "bytes": 1785,
+          "sha256": "7eca1cfc68a8f078109ca118a2ab5efee4942deaf2c473cb96865f07864283a7"
+        },
+        {
+          "path": "/app/parse.mjs",
+          "bytes": 15700,
+          "sha256": "d778a475125fddc756cecb1f4345720aff315d34cd710c2ec63b8b21c08a13a0"
+        },
+        {
+          "path": "/app/reconcile.mjs",
+          "bytes": 4027,
+          "sha256": "3fd1eb39692d62b9bd18746680a28ccab2f3c0102da6ee8686dbd90d2175d9ae"
+        }
+      ]
+    }
+  ]
+}
