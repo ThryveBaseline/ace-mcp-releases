@@ -20,8 +20,11 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - name: Monitor pinned public sites
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: node scripts/monitor-sites.mjs
       - name: Monitor published entries
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -46,6 +46,38 @@ It is not registered as an MCPB because the approved artifact is a ZIP containin
 CI uses the free standard Linux runner on this public repository. Existing GitHub-to-Netlify
 continuous deployment and direct downloads are independent and unchanged.
 
+## Pinned public-site monitoring
+
+The same daily public workflow also runs `node scripts/monitor-sites.mjs` against
+`acefoundry.io` and `statementsheets.app`. `site-monitors.json` holds independently
+reviewed release identities and exact already-public response sizes/SHA-256 values.
+Both markers, key pages, Statement to Sheets' app/export/parser/reconciler modules,
+and the two ACE archives receive anonymous, bounded GET requests. No credentials,
+private source checkout, customer statements, licence checks, billing calls or writes
+are used. Requests carry `ace_check=internal-public-monitor` for internal-QA filtering.
+
+A changed, stale or missing marker, wrong release identity, HTTP failure, timeout,
+redirect or changed byte is a failure. A newly fetched manifest never approves itself.
+All checks continue after a failure and retain raw JSON observations, expected/actual
+hashes, status codes and timing in the existing `public-monitor` artifact for 90 days.
+The original GitHub download/Registry checks still run if site monitoring fails.
+Only public response metadata is retained; no response bodies or secrets are captured.
+
+To advance a release, independently verify the authorized deployment and its public
+readback first. Update only the affected identity and byte pins in a reviewed PR,
+recording the authorized source commit and evidence. Run tests and a read-only local
+monitor; merge only after review, then dispatch the existing workflow and inspect
+its receipt. An authorized deployment may temporarily alert until those reviewed
+pins advance. Do not resolve a failure by teaching the job to trust the live marker,
+deleting a check or replacing historical receipts. Stale bytes fail against the
+current reviewed release; immutable prior revisions remain in Git history.
+
+This is availability, public-byte and release-identity monitoring, not browser/PDF
+workflow execution, deployed function attestation, licence verification, or native
+product source custody. It checks the 13 listed URLs, not every page on either site.
+The schedule remains daily at 09:19 UTC, subject to GitHub scheduling delays. The
+same five-minute standard public Ubuntu job and existing report retention are reused.
+
 ## Provenance and limitations
 
 The first MCPB is the exact already-published Agent Services bundle, SHA256
